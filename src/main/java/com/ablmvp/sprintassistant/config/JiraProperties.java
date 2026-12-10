@@ -15,5 +15,13 @@ public record JiraProperties(
         @NotBlank String projectKey,
         @NotNull @Min(1) Integer boardId,
         @NotNull @Min(1) Integer maxResults,
-        @NotNull @Min(1) Integer cacheTtlMinutes) {
+        @NotNull @Min(1) Integer cacheTtlMinutes,
+        @NotNull @Min(1) Integer connectTimeoutSeconds,
+        @NotNull @Min(1) Integer requestTimeoutSeconds) {
+
+    public JiraProperties {
+        baseUrl = baseUrl == null ? null : baseUrl.trim().replaceAll("/+$", "");
+        projectKey = projectKey == null ? null : projectKey.trim();
+    }
+
 }

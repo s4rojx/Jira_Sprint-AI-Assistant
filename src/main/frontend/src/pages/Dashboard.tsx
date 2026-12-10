@@ -1,44 +1,27 @@
-import { ArrowRight, CalendarDays, CheckCircle2, CircleDashed, Clock3, ExternalLink, Sparkles } from 'lucide-react'
+import { ArrowRight, CircleAlert, Clock3, ShieldCheck, Target, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { CompletionChart } from '../components/CompletionChart'
-import { HealthBadge } from '../components/HealthBadge'
-import { MetricCard } from '../components/MetricCard'
-import { RecommendationList } from '../components/RecommendationList'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ChartContainer, ChartLegend } from '../components/chart'
+import { Badge, Card, CardDescription, CardHeader, CardTitle, Progress } from '../components/ui'
 import type { SprintWorkspace } from '../types/sprint'
 
-const date = (value: string | null) => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Not set'
-
-export function Dashboard({ workspace }: { workspace: SprintWorkspace }) {
-  const { sprint, analysis, health, recommendations } = workspace
-  const remainingPoints = Math.max(0, Number(analysis.totalStoryPoints) - Number(analysis.completedStoryPoints))
-  return <div className="page-content">
-    <section className="sprint-hero">
-      <div className="hero-copy">
-        <div className="eyebrow"><span className="eyebrow-dot" />ACTIVE SPRINT</div>
-        <div className="hero-title-row"><h2>{sprint.name}</h2><HealthBadge status={health.status} /></div>
-        <p className="hero-goal">{sprint.goal || 'Keep the team focused and make steady progress toward the sprint goal.'}</p>
-        <div className="hero-meta"><span><CalendarDays size={15} />{date(sprint.startDate)} – {date(sprint.endDate)}</span><span><CircleDashed size={15} />{sprint.state}</span></div>
-        <div className="hero-progress-label"><span>Story point completion</span><strong>{Math.round(Number(analysis.completionRate))}%</strong></div>
-        <div className="progress-track" aria-label={`${Math.round(Number(analysis.completionRate))}% story points completed`}><span style={{ width: `${Math.max(0, Math.min(100, Number(analysis.completionRate)))}%` }} /></div>
-        <p className="health-reason">{health.statusReason}</p>
-      </div>
-      <div className="hero-chart"><CompletionChart completed={Number(analysis.completedStoryPoints)} remaining={remainingPoints} rate={Number(analysis.completionRate)} />
-        <div className="chart-legend"><span><i className="legend-completed" />Completed <strong>{analysis.completedStoryPoints}</strong></span><span><i className="legend-remaining" />Remaining <strong>{remainingPoints}</strong></span></div>
-      </div>
-    </section>
-
-    <div className="metric-grid">
-      <MetricCard label="Total issues" value={analysis.totalIssues} note="In this sprint" icon={CircleDashed} tone="blue" />
-      <MetricCard label="Completed" value={analysis.completedIssues} note={`${analysis.totalIssues ? Math.round(analysis.completedIssues / analysis.totalIssues * 100) : 0}% of all issues`} icon={CheckCircle2} tone="green" />
-      <MetricCard label="In progress" value={analysis.inProgressIssues} note="Currently being worked on" icon={Clock3} tone="purple" />
-      <MetricCard label="Blocked" value={analysis.blockedIssues} note={analysis.blockedIssues ? 'Needs team attention' : 'No blocked issues'} icon={ExternalLink} tone={analysis.blockedIssues ? 'red' : 'slate'} />
-    </div>
-
-    <section className="panel recommendations-panel">
-      <div className="panel-heading"><div><div className="section-kicker"><Sparkles size={14} />TEAM FOCUS</div><h3>Recommended next steps</h3><p>Actions based on the current sprint health.</p></div>
-        <Link to="/insights" className="text-link">View AI insights <ArrowRight size={15} /></Link></div>
-      <div className="health-recommendations">{health.recommendations.length ? health.recommendations.map((item, i) => <div className="health-recommendation" key={`${i}-${item}`}><span className="step-index">{String(i + 1).padStart(2, '0')}</span><span>{item}</span></div>) : <div className="calm-state"><CheckCircle2 size={18} />Sprint is in good shape. No immediate actions needed.</div>}</div>
-      {recommendations.length > 0 && <div className="assignment-preview"><div className="subsection-title">Assignment suggestions <Link to="/insights">See all</Link></div><RecommendationList recommendations={recommendations.slice(0, 3)} /></div>}
-    </section>
-  </div>
+const config = { completed: { label: 'Completed', color: 'var(--blue)' }, target: { label: 'Target pace', color: 'var(--chart-target)' } }
+function burnUp(workspace: SprintWorkspace) {
+  const issues = workspace.sprint.issues.filter(issue => issue.resolutionDate).sort((a, b) => new Date(a.resolutionDate || 0).getTime() - new Date(b.resolutionDate || 0).getTime())
+  if (!issues.length) return [{ day: 'Today', completed: workspace.analysis.completedIssues, target: Math.max(1, workspace.analysis.totalIssues) }]
+  const start = new Date(workspace.sprint.startDate || issues[0].resolutionDate || Date.now()).getTime()
+  const end = new Date(workspace.sprint.endDate || Date.now()).getTime()
+  return issues.map((issue, index) => {
+    const timestamp = new Date(issue.resolutionDate || Date.now()).getTime()
+    const fraction = Math.min(1, Math.max(.1, (timestamp - start) / Math.max(1, end - start)))
+    return { day: new Date(timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), completed: index + 1, target: Math.round(workspace.analysis.totalIssues * fraction) }
+  })
 }
+export function Dashboard({ workspace }: { workspace: SprintWorkspace }) { const { sprint, analysis, health, recommendations } = workspace; const completion = Number(analysis.completionRate); const remaining = Math.max(0, Number(analysis.totalStoryPoints) - Number(analysis.completedStoryPoints)); const data = burnUp(workspace); const statusTone = health.status === 'HEALTHY' ? 'success' : health.status === 'AT_RISK' ? 'danger' : 'warning'; return <div className="page-content">
+  <section className="overview-lede"><div><div className="eyebrow"><Target size={15} />CURRENT SPRINT</div><h2>{sprint.name}</h2><p>{sprint.goal || 'A focused view of progress, blockers, and the next team decision.'}</p><div className="lede-meta"><span>{sprint.state}</span><span>{sprint.startDate ? new Date(sprint.startDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'No start date'} → {sprint.endDate ? new Date(sprint.endDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'No end date'}</span></div></div><div className="lede-health"><Badge tone={statusTone}>{health.status.replace('_', ' ')}</Badge><strong>{Math.round(completion)}%</strong><span>story points complete</span><Progress value={completion} tone={health.status === 'AT_RISK' ? 'red' : 'blue'} /></div></section>
+  <div className="metric-grid"><Metric label="Issues in scope" value={analysis.totalIssues} note={`${analysis.completedIssues} completed`} icon={<Target size={17} />} /><Metric label="In progress" value={analysis.inProgressIssues} note="Active delivery work" icon={<Clock3 size={17} />} /><Metric label="Blocked" value={analysis.blockedIssues} note={analysis.blockedIssues ? 'Needs team attention' : 'No blockers reported'} icon={<CircleAlert size={17} />} tone={analysis.blockedIssues ? 'danger' : 'neutral'} /><Metric label="Story points" value={`${analysis.completedStoryPoints}/${analysis.totalStoryPoints}`} note={`${remaining} remaining`} icon={<Users size={17} />} /></div>
+  <div className="dashboard-grid"><Card className="chart-card"><CardHeader><div><CardTitle>Delivery burn-up</CardTitle><CardDescription>Resolved issues against the expected sprint pace.</CardDescription></div><ChartLegend config={config} /></CardHeader><ChartContainer config={config} className="chart-large"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data}><defs><linearGradient id="blueArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--blue)" stopOpacity=".2"/><stop offset="100%" stopColor="var(--blue)" stopOpacity="0"/></linearGradient></defs><CartesianGrid stroke="var(--rule)" vertical={false} /><XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fill: 'var(--muted)', fontSize: 11 }} /><YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: 'var(--muted)', fontSize: 11 }} /><Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--rule)', borderRadius: 8, color: 'var(--ink)' }} /><Area type="monotone" dataKey="completed" stroke="var(--blue)" fill="url(#blueArea)" strokeWidth={2.5} /><Area type="monotone" dataKey="target" stroke="var(--chart-target)" fill="none" strokeDasharray="5 5" strokeWidth={1.5} /></AreaChart></ResponsiveContainer></ChartContainer></Card>
+    <Card><CardHeader><div><CardTitle>Team focus</CardTitle><CardDescription>Signals worth discussing in the next stand-up.</CardDescription></div></CardHeader><div className="focus-list">{health.recommendations.slice(0, 4).map((item, index) => <div className="focus-row" key={`${index}-${item}`}><span>{String(index + 1).padStart(2, '0')}</span><p>{item}</p></div>)}{!health.recommendations.length && <div className="calm-state"><ShieldCheck size={18} />No immediate actions required.</div>}</div><Link className="card-link" to="/insights">Open AI insights <ArrowRight size={14} /></Link></Card></div>
+  {recommendations.length > 0 && <Card className="wide-card"><CardHeader><div><CardTitle>Ownership suggestions</CardTitle><CardDescription>Assignments based on open work and current ownership.</CardDescription></div><Link className="card-link" to="/analysis">Inspect issues <ArrowRight size={14} /></Link></CardHeader><div className="recommendation-strip">{recommendations.slice(0, 3).map(item => <div key={item.issueKey}><code>{item.issueKey}</code><strong>{item.recommendedAssignee}</strong><span>{item.reason}</span></div>)}</div></Card>}
+ </div> }
+function Metric({ label, value, note, icon, tone = 'neutral' }: { label: string; value: string | number; note: string; icon: React.ReactNode; tone?: string }) { return <Card className={`metric-card metric-${tone}`}><div className="metric-icon">{icon}</div><span>{label}</span><strong>{value}</strong><small>{note}</small></Card> }

@@ -7,6 +7,12 @@ metadata:
     app: sprint-assistant
 spec:
   replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app: sprint-assistant
@@ -15,6 +21,11 @@ spec:
       labels:
         app: sprint-assistant
     spec:
+      securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        fsGroupChangePolicy: OnRootMismatch
       containers:
       - name: sprint-assistant
         image: sprint-assistant:latest
@@ -24,6 +35,9 @@ spec:
         envFrom:
         - secretRef:
             name: jira-credentials
+        volumeMounts:
+        - name: snapshot-data
+          mountPath: /app/data
         resources:
           requests:
             memory: "512Mi"
@@ -37,9 +51,24 @@ spec:
             port: 8080
           initialDelaySeconds: 60
           periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 5
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: 8080
           initialDelaySeconds: 30
           periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8080
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 18
+      volumes:
+      - name: snapshot-data
+        persistentVolumeClaim:
+          claimName: sprint-assistant-data

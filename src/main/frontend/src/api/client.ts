@@ -2,6 +2,7 @@ import axios from 'axios'
 import type {
   AssignmentRecommendation, RiskItem, SprintAnalysis, SprintDetail,
   SprintHealth, SprintPrediction, SprintSummary,
+  SprintSnapshot,
 } from '../types/sprint'
 
 const api = axios.create({ baseURL: '/api/v1', timeout: 20000 })
@@ -16,6 +17,8 @@ export const sprintApi = {
   getRisks: (id: string) => api.get<RiskItem[]>(`/sprints/${encodeURIComponent(id)}/risks`).then(({ data }) => data),
   getRecommendations: (id: string) => api.get<AssignmentRecommendation[]>(`/sprints/${encodeURIComponent(id)}/recommendations`).then(({ data }) => data),
   refresh: () => api.post('/sprints/refresh'),
+  getSnapshots: (id: string) => api.get<SprintSnapshot[]>(`/sprints/${encodeURIComponent(id)}/snapshots`).then(({ data }) => data),
+  captureSnapshot: (id: string) => api.post<SprintSnapshot>(`/sprints/${encodeURIComponent(id)}/snapshots`).then(({ data }) => data),
 }
 
 export function getApiError(error: unknown): string {

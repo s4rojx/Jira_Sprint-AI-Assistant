@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import com.ablmvp.sprintassistant.jira.JiraApiException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -34,6 +35,12 @@ public class ApiExceptionHandler {
     public ResponseEntity<ErrorResponse> handleMissingResource(NoResourceFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), "The requested resource was not found"));
+    }
+
+    @ExceptionHandler(JiraApiException.class)
+    public ResponseEntity<ErrorResponse> handleJiraFailure(JiraApiException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(new ErrorResponse(HttpStatus.BAD_GATEWAY.value(), exception.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)

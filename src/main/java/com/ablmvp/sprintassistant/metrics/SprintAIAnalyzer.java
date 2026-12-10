@@ -3,6 +3,7 @@ package com.ablmvp.sprintassistant.metrics;
 import com.ablmvp.sprintassistant.api.dto.AssignmentRecommendationResponse;
 import com.ablmvp.sprintassistant.api.dto.RiskItemResponse;
 import com.ablmvp.sprintassistant.api.dto.SprintPredictionResponse;
+import com.ablmvp.sprintassistant.api.dto.PredictionSignals;
 import com.ablmvp.sprintassistant.domain.Issue;
 import com.ablmvp.sprintassistant.domain.Sprint;
 import org.springframework.stereotype.Service;
@@ -56,7 +57,14 @@ public class SprintAIAnalyzer {
 
         return new SprintPredictionResponse(sprint.id(), probability, daysRemaining,
                 trend, insights(sprint, probability, trend),
-                bottlenecks(sprint), actions(sprint, probability));
+                bottlenecks(sprint), actions(sprint, probability),
+                new PredictionSignals(round(h1), round(elapsedFraction), round(h2), round(h3),
+                        "v1-deterministic-heuristics",
+                        "Probability = clamp(pace ratio − blocked penalty − unassigned penalty, 0.05, 0.98)"));
+    }
+
+    private double round(double value) {
+        return Math.round(value * 1000.0) / 1000.0;
     }
 
     public List<RiskItemResponse> identifyRisks(Sprint sprint) {

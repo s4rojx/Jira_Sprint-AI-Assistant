@@ -33,7 +33,9 @@ class JiraDataServiceTest {
                 "PROJ",
                 1,
                 100,
-                5
+                5,
+                10,
+                30
         );
         ObjectMapper objectMapper = new ObjectMapper();
         JiraAgileApiClient agileClient = new JiraAgileApiClient(props, objectMapper);

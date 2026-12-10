@@ -21,6 +21,14 @@ export interface Issue {
   reporter: string | null
   storyPoints: number | null
   labels: string[]
+  originalEstimate: number | null
+  remainingEstimate: number | null
+  timeSpent: number | null
+  created: string | null
+  updated: string | null
+  resolutionDate: string | null
+  sprintId: string | null
+  sprintName: string | null
 }
 
 export interface SprintDetail extends SprintSummary {
@@ -65,6 +73,14 @@ export interface SprintPrediction {
   insights: string[]
   bottlenecks: string[]
   suggestedActions: string[]
+  signals: {
+    paceRatio: number
+    elapsedFraction: number
+    blockedPenalty: number
+    unassignedPenalty: number
+    model: string
+    explanation: string
+  }
 }
 
 export interface RiskItem {
@@ -92,4 +108,24 @@ export interface SprintWorkspace {
   prediction: SprintPrediction
   risks: RiskItem[]
   recommendations: AssignmentRecommendation[]
+}
+
+export interface ErrorResponse { status: number; message: string }
+
+export interface SprintSnapshot {
+  id: number
+  sprintId: string
+  sprintName: string
+  capturedAt: string
+  totalIssues: number
+  completedIssues: number
+  inProgressIssues: number
+  blockedIssues: number
+  unassignedIssues: number
+  totalStoryPoints: number
+  completedStoryPoints: number
+  completionRate: number
+  healthStatus: string
+  completionProbability: number
+  trend: string
 }

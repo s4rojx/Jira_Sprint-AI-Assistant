@@ -1,0 +1,51 @@
+{
+ "start": "2026-12-09T16:13:59.643Z",
+ "round": 0,
+ "idle": 0,
+ "errors": 1,
+ "status": "error",
+ "history": [
+  {
+   "at": "2026-12-09T16:14:22.869Z",
+   "mode": "manual",
+   "status": "error",
+   "fails": 0,
+   "round": 0,
+   "reused": false,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": null,
+  "url": "http://127.0.0.1:5173/",
+  "root": null,
+  "kind": "software",
+  "category": "sprint operations workspace",
+  "primary": "Review sprint health",
+  "rounds": 3,
+  "start": "2026-12-09T16:13:59.643Z",
+  "by": "gate.mjs --start"
+ },
+ "manual": true,
+ "fp": "b6abd98ce0cbf8f8",
+ "page": "http://127.0.0.1:5173/",
+ "found": {
+  "fails": [],
+  "warns": [],
+  "crashed": [
+   "the copy (the page showed no <main>, <section> or <h1> to lint)",
+   "consistency.mjs gave no report (exit 1: Error: Chrome exited early (4294930433))",
+   "check.mjs could not run (exit 2: check: Chrome did not start)"
+  ],
+  "seconds": {
+   "consistency": 1,
+   "layout": 17
+  }
+ },
+ "open": [],
+ "waived": [],
+ "warnCount": 0,
+ "note": "the copy (the page showed no <main>, <section> or <h1> to lint); consistency.mjs gave no report (exit 1: Error: Chrome exited early (4294930433)); check.mjs could not run (exit 2: check: Chrome did not start)",
+ "at": "2026-12-09T16:14:22.872Z"
+}

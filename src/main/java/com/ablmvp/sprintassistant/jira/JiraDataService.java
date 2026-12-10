@@ -64,13 +64,16 @@ public class JiraDataService {
         return sprintDetailCache.get(sprintId, key -> {
             log.info("Fetching sprint {} with issues from JIRA", sprintId);
             try {
-                Optional<JsonNode> sprintNode = agileClient.fetchSprints().stream()
-                        .filter(n -> sprintId.equals(n.path("id").asText()))
+                Optional<Sprint> sprintNode = listSprints().stream()
+                        .filter(sprint -> sprintId.equals(sprint.id()))
                         .findFirst();
                 if (sprintNode.isEmpty()) throw new SprintNotFoundException(sprintId);
                 List<Issue> issues = agileClient.fetchIssuesForSprint(sprintId)
                         .stream().map(issueMapper::map).toList();
-                return sprintMapper.map(sprintNode.get(), issues);
+                return new Sprint(
+                        sprintNode.get().id(), sprintNode.get().name(), sprintNode.get().state(),
+                        sprintNode.get().goal(), sprintNode.get().startDate(), sprintNode.get().endDate(),
+                        sprintNode.get().completeDate(), sprintNode.get().boardId(), issues);
             } catch (SprintNotFoundException e) {
                 throw e;
             } catch (Exception e) {

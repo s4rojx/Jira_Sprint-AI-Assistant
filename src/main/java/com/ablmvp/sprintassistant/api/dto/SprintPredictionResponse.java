@@ -9,5 +9,6 @@ public record SprintPredictionResponse(
         String trend,
         List<String> insights,
         List<String> bottlenecks,
-        List<String> suggestedActions) {
+        List<String> suggestedActions,
+        PredictionSignals signals) {
 }

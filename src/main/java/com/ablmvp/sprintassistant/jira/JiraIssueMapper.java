@@ -20,7 +20,7 @@ import java.util.List;
 public class JiraIssueMapper {
 
     private static final DateTimeFormatter JIRA_DT =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ");
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss[.SSS][.SS][.S]xx");
 
     public Issue map(JsonNode node) {
         JsonNode f = node.path("fields");
@@ -91,7 +91,8 @@ public class JiraIssueMapper {
         JsonNode n = f.path(field);
         if (n.isNull() || n.isMissingNode()) return null;
         try {
-            return LocalDateTime.parse(n.asText(), JIRA_DT);
+            try { return LocalDateTime.parse(n.asText(), JIRA_DT); }
+            catch (Exception ignored) { return LocalDateTime.parse(n.asText(), DateTimeFormatter.ISO_LOCAL_DATE_TIME); }
         } catch (Exception e) {
             return null;
         }

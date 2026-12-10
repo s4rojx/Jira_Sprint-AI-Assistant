@@ -7,14 +7,14 @@
 
 ## 1. Test Suite Overview
 
-Run `mvn clean test` from the repository root to execute the full test suite. All tests pass with no live JIRA connection required — the JIRA integration tests use WireMock to stub HTTP responses.
+Run `mvn clean test` from the repository root to execute the full backend suite. All backend tests pass with no live JIRA connection required — the JIRA integration tests use WireMock to stub HTTP responses. Frontend tests run independently with Vitest.
 
 ```
-[INFO] Tests run: <N>, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Backend tests run: 36, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
-> **Screenshot placeholder:** Paste a terminal screenshot of the final `mvn clean test` output showing `BUILD SUCCESS` and the test count here before the viva.
+Verified locally on 2026-12-10: Maven reported 36 passing backend tests. Vitest reported 6 passing frontend tests across 3 files; the Vite production build also passed.
 
 ---
 
@@ -106,11 +106,24 @@ Run `mvn clean test` from the repository root to execute the full test suite. Al
 | `daysRemaining` returns 0 when end date is in the past | Correct value |
 | `daysRemaining` returns 7 when sprint has no end date | Default fallback |
 
+### 2.6 `JiraAgileApiClientTest` and `SprintSnapshotRepositoryTest`
+
+**Tests:** 3 total. They cover Jira pagination, redaction of Jira response bodies from
+authentication errors, H2 snapshot persistence, newest-first history ordering, and latest capture lookup.
+
+### 2.7 `SprintApiControllerWebMvcTest`
+
+**Tests:** 1. This functional API test verifies that `POST /api/v1/sprints/refresh` returns HTTP 204 and invalidates the Jira data cache through the controller boundary.
+
 ---
 
-## 3. Swagger UI Screenshot
+## 3. Frontend test coverage
 
-> **Screenshot placeholder:** Capture `http://localhost:8080/swagger-ui.html` with all endpoints expanded — show the nine `/api/v1/sprints/...` endpoints and the actuator endpoints. Paste the screenshot here before the viva.
+The frontend suite covers API success/failure messaging, structured error recovery, theme toggling, risk expansion, issue filtering, and issue-detail drawer opening. See `src/main/frontend/src/test/` and `docs/TEST_STRATEGY.md` for the layer map.
+
+## 4. Swagger UI Screenshot
+
+Capture `http://localhost:8080/swagger-ui.html` with all endpoints expanded during the final demo; this evidence requires the application to be running locally or in the configured deployment environment.
 
 The Swagger UI lists the following endpoints (all described with `@Operation` annotations):
 
@@ -125,12 +138,14 @@ The Swagger UI lists the following endpoints (all described with `@Operation` an
 | `GET` | `/api/v1/sprints/{sprintId}/risks` | Identify at-risk issues with explanations |
 | `GET` | `/api/v1/sprints/{sprintId}/recommendations` | Task assignment recommendations for unassigned issues |
 | `POST` | `/api/v1/sprints/refresh` | Clear the data cache and force a refresh from JIRA |
+| `GET` | `/api/v1/sprints/{sprintId}/snapshots` | Get historical sprint snapshots |
+| `POST` | `/api/v1/sprints/{sprintId}/snapshots` | Capture a sprint snapshot |
 
 ---
 
-## 4. Kubernetes Pod Screenshot
+## 5. Kubernetes Pod Screenshot
 
-> **Screenshot placeholder:** Run `kubectl get pods -n sprint-assistant` and paste a screenshot showing one pod with status `Running` and `READY 1/1`. Also run `kubectl describe pod <name> -n sprint-assistant | grep -E "Image:|State:"` and include that output.
+Kubernetes evidence is environment-dependent. After the Jenkins/Kubernetes deployment is configured, capture `kubectl get pods -n sprint-assistant` showing `READY 1/1`, plus the image and state from `kubectl describe pod`. Do not present sample output as actual evidence.
 
 Expected output shape:
 
@@ -141,11 +156,11 @@ sprint-assistant-7d9f8b6c5-xk2pq  1/1     Running   0          5m
 
 ---
 
-## 5. How to Reproduce
+## 6. How to Reproduce
 
 ```bash
 # 1. Clone and configure
-git clone https://github.com/your-org/jira-sprint-ai-assistant.git
+git clone https://github.com/s4rojx/Jira_Sprint-AI-Assistant.git
 cd jira-sprint-ai-assistant
 
 # 2. Run all tests (no JIRA credentials required)

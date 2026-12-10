@@ -1,36 +1,12 @@
-import { ArrowDownRight, ArrowUpRight, Minus, Sparkles, Timer, TrendingUp } from 'lucide-react'
-import type { CSSProperties } from 'react'
-import { RecommendationList } from '../components/RecommendationList'
-import { RiskList } from '../components/RiskList'
+import { Info, ShieldAlert, Sparkles, Timer } from 'lucide-react'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Badge, Card, CardDescription, CardHeader, CardTitle, Progress } from '../components/ui'
 import type { SprintWorkspace } from '../types/sprint'
 
-function trendIcon(trend: string) {
-  if (trend === 'AHEAD') return <ArrowUpRight size={15} />
-  if (trend === 'BEHIND') return <ArrowDownRight size={15} />
-  return <Minus size={15} />
-}
-
-export function AIInsights({ workspace }: { workspace: SprintWorkspace }) {
-  const { prediction, risks, recommendations } = workspace
-  const probability = Math.round(prediction.completionProbability * 100)
-  return <div className="page-content">
-    <section className="prediction-hero">
-      <div className="prediction-copy"><div className="section-kicker"><Sparkles size={14} />SPRINT FORECAST</div><h2>How is the sprint tracking?</h2><p>A delivery forecast based on sprint progress, blockers, and ownership.</p>
-        <div className="prediction-tags"><span className={`trend-tag trend-${prediction.trend.toLowerCase()}`}>{trendIcon(prediction.trend)}{prediction.trend.replace('_', ' ')}</span><span className="days-tag"><Timer size={14} />{prediction.daysRemaining} days remaining</span></div>
-      </div>
-      <div className="probability"><div className="probability-ring" style={{ '--progress': `${probability}%` } as CSSProperties}><div><strong>{probability}<small>%</small></strong><span>completion<br />confidence</span></div></div><span className="forecast-note">Estimated by sprint heuristics</span></div>
-    </section>
-    <div className="insight-grid">
-      <section className="panel"><div className="panel-heading"><div><h3>What we’re seeing</h3><p>Signals behind the sprint forecast.</p></div><TrendingUp size={18} className="muted-icon" /></div>
-        <div className="insight-list">{prediction.insights.length ? prediction.insights.map((item, i) => <div className="insight-line" key={`${i}-${item}`}><span className="insight-bullet">{i + 1}</span>{item}</div>) : <div className="empty-inline">No additional signals available.</div>}</div>
-        {!!prediction.bottlenecks.length && <div className="bottleneck-box"><strong>Potential bottlenecks</strong>{prediction.bottlenecks.map((item, i) => <p key={`${i}-${item}`}>{item}</p>)}</div>}
-      </section>
-      <section className="panel"><div className="panel-heading"><div><h3>Suggested actions</h3><p>Practical next moves for the team.</p></div></div>
-        {prediction.suggestedActions.length ? <ul className="action-list">{prediction.suggestedActions.map((item, i) => <li key={`${i}-${item}`}><span>{String(i + 1).padStart(2, '0')}</span>{item}</li>)}</ul> : <div className="calm-state"><Sparkles size={18} />No urgent actions suggested.</div>}
-      </section>
-    </div>
-    <section className="panel risk-panel"><div className="panel-heading"><div><h3>At-risk issues</h3><p>Expand an issue to see contributing factors and mitigations.</p></div><span className="table-count">{risks.length} flagged</span></div><RiskList risks={risks} /></section>
-    <section className="panel"><div className="panel-heading"><div><h3>Assignment recommendations</h3><p>Suggested owners based on current open issue load.</p></div><span className="table-count">{recommendations.length} suggested</span></div><RecommendationList recommendations={recommendations} /></section>
-    <p className="insights-footnote"><Sparkles size={13} /> These forecasts use transparent sprint heuristics and should support team judgment.</p>
-  </div>
-}
+export function AIInsights({ workspace }: { workspace: SprintWorkspace }) { const { prediction, risks, recommendations } = workspace; const probability = Math.round(prediction.completionProbability * 100); const signals = [{ name: 'Pace', value: Math.round(prediction.signals.paceRatio * 100), fill: 'var(--blue)' }, { name: 'Elapsed', value: Math.round(prediction.signals.elapsedFraction * 100), fill: 'var(--chart-target)' }, { name: 'Blocked penalty', value: Math.round(prediction.signals.blockedPenalty * 100), fill: 'var(--danger)' }, { name: 'Unassigned penalty', value: Math.round(prediction.signals.unassignedPenalty * 100), fill: 'var(--warning)' }]; return <div className="page-content">
+  <section className="forecast-hero"><div><span className="eyebrow"><Sparkles size={15} />FORECAST</span><h2>{prediction.trend === 'BEHIND' ? 'The sprint needs a decision.' : 'The sprint has a clear path.'}</h2><p>{prediction.signals.explanation}</p><div className="forecast-meta"><Badge tone={prediction.trend === 'BEHIND' ? 'danger' : 'success'}>{prediction.trend.replace('_', ' ')}</Badge><span><Timer size={14} />{prediction.daysRemaining} days remaining</span><code>{prediction.signals.model}</code></div></div><div className="forecast-number"><strong>{probability}<small>%</small></strong><span>completion probability</span></div></section>
+  <div className="insight-grid"><Card><CardHeader><div><CardTitle>Signal breakdown</CardTitle><CardDescription>How the deterministic forecast is composed.</CardDescription></div><Info size={17} className="muted-icon" /></CardHeader><div className="chart-small"><ResponsiveContainer width="100%" height="100%"><BarChart data={signals} layout="vertical" margin={{ left: 8, right: 12 }}><CartesianGrid stroke="var(--rule)" horizontal={false} /><XAxis type="number" domain={[0, 100]} hide /><YAxis type="category" dataKey="name" width={112} tickLine={false} axisLine={false} tick={{ fill: 'var(--muted)', fontSize: 11 }} /><Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--rule)', borderRadius: 8 }} /><Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={18} /></BarChart></ResponsiveContainer></div></Card><Card><CardHeader><div><CardTitle>What to do next</CardTitle><CardDescription>Suggested actions from the current evidence.</CardDescription></div></CardHeader><div className="action-list">{prediction.suggestedActions.map((action, index) => <div key={`${index}-${action}`}><span>{String(index + 1).padStart(2, '0')}</span><p>{action}</p></div>)}</div></Card></div>
+  <Card><CardHeader><div><CardTitle>At-risk issues</CardTitle><CardDescription>Open a risk to see why it was flagged and how to mitigate it.</CardDescription></div><Badge tone={risks.length ? 'danger' : 'success'}>{risks.length} flagged</Badge></CardHeader><div className="risk-list">{risks.map(risk => <details key={risk.issueKey}><summary><span><code>{risk.issueKey}</code><strong>{risk.summary}</strong></span><Badge tone={risk.riskLevel === 'HIGH' ? 'danger' : 'warning'}>{risk.riskLevel}</Badge></summary><div className="risk-detail"><div><h4>Factors</h4>{risk.factors.map(factor => <p key={factor}>{factor}</p>)}</div><div><h4>Mitigations</h4>{risk.mitigations.map(mitigation => <p key={mitigation}>{mitigation}</p>)}</div></div></details>)}{!risks.length && <div className="calm-state"><ShieldAlert size={18} />No at-risk issues were identified.</div>}</div></Card>
+  {recommendations.length > 0 && <Card><CardHeader><div><CardTitle>Assignment queue</CardTitle><CardDescription>Suggested owners with confidence and rationale.</CardDescription></div></CardHeader><div className="assignment-list">{recommendations.map(item => <div key={item.issueKey}><div><code>{item.issueKey}</code><strong>{item.recommendedAssignee}</strong><p>{item.reason}</p></div><div className="confidence"><strong>{Math.round(item.confidence * 100)}%</strong><Progress value={item.confidence * 100} tone="green" /></div></div>)}</div></Card>}
+  <p className="insights-footnote"><Sparkles size={13} /> Transparent heuristics support team judgment; they do not replace it.</p>
+ </div> }

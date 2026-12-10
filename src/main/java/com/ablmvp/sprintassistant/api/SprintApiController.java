@@ -5,6 +5,8 @@ import com.ablmvp.sprintassistant.domain.Sprint;
 import com.ablmvp.sprintassistant.jira.JiraDataService;
 import com.ablmvp.sprintassistant.metrics.SprintAIAnalyzer;
 import com.ablmvp.sprintassistant.metrics.SprintMetricsService;
+import com.ablmvp.sprintassistant.snapshots.SprintSnapshot;
+import com.ablmvp.sprintassistant.snapshots.SprintSnapshotService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
@@ -20,13 +22,16 @@ public class SprintApiController {
     private final JiraDataService jiraDataService;
     private final SprintMetricsService metricsService;
     private final SprintAIAnalyzer aiAnalyzer;
+    private final SprintSnapshotService snapshotService;
 
     public SprintApiController(JiraDataService jiraDataService,
                                SprintMetricsService metricsService,
-                               SprintAIAnalyzer aiAnalyzer) {
+                               SprintAIAnalyzer aiAnalyzer,
+                               SprintSnapshotService snapshotService) {
         this.jiraDataService = jiraDataService;
         this.metricsService = metricsService;
         this.aiAnalyzer = aiAnalyzer;
+        this.snapshotService = snapshotService;
     }
 
     @GetMapping
@@ -38,14 +43,18 @@ public class SprintApiController {
     @GetMapping("/active")
     @Operation(summary = "Get the currently active sprint with issues")
     public SprintDetailResponse getActiveSprint() {
-        return toDetail(jiraDataService.getActiveSprint());
+        Sprint sprint = jiraDataService.getActiveSprint();
+        snapshotService.captureIfDue(sprint);
+        return toDetail(sprint);
     }
 
     @GetMapping("/{sprintId}")
     @Operation(summary = "Get sprint details by ID")
     public ResponseEntity<SprintDetailResponse> getSprint(@PathVariable String sprintId) {
         if (sprintId == null || sprintId.isBlank()) throw new InvalidSprintIdException();
-        return ResponseEntity.ok(toDetail(jiraDataService.getSprint(sprintId)));
+        Sprint sprint = jiraDataService.getSprint(sprintId);
+        snapshotService.captureIfDue(sprint);
+        return ResponseEntity.ok(toDetail(sprint));
     }
 
     @GetMapping("/{sprintId}/analysis")
@@ -90,6 +99,28 @@ public class SprintApiController {
     public ResponseEntity<Void> refresh() {
         jiraDataService.invalidateCache();
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{sprintId}/snapshots")
+    @Operation(summary = "Get historical sprint snapshots")
+    public ResponseEntity<List<SprintSnapshotResponse>> snapshots(@PathVariable String sprintId) {
+        if (sprintId == null || sprintId.isBlank()) throw new InvalidSprintIdException();
+        jiraDataService.getSprint(sprintId);
+        return ResponseEntity.ok(snapshotService.history(sprintId, 30).stream().map(this::toSnapshot).toList());
+    }
+
+    @PostMapping("/{sprintId}/snapshots")
+    @Operation(summary = "Capture a sprint snapshot")
+    public ResponseEntity<SprintSnapshotResponse> captureSnapshot(@PathVariable String sprintId) {
+        if (sprintId == null || sprintId.isBlank()) throw new InvalidSprintIdException();
+        return ResponseEntity.ok(toSnapshot(snapshotService.capture(jiraDataService.getSprint(sprintId))));
+    }
+
+    private SprintSnapshotResponse toSnapshot(SprintSnapshot s) {
+        return new SprintSnapshotResponse(s.id(), s.sprintId(), s.sprintName(), s.capturedAt(), s.totalIssues(),
+                s.completedIssues(), s.inProgressIssues(), s.blockedIssues(), s.unassignedIssues(),
+                s.totalStoryPoints(), s.completedStoryPoints(), s.completionRate(), s.healthStatus(),
+                s.completionProbability(), s.trend());
     }
 
     private SprintSummaryResponse toSummary(Sprint s) {

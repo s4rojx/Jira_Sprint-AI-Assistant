@@ -40,7 +40,7 @@ The system is a single Spring Boot web application that integrates with the JIRA
 
 ## 2. System Scope
 
-The system reads data from one JIRA Scrum board, configured at startup via environment variables. It does not write back to JIRA. It has no persistent database — all state is held in a short-lived in-memory cache (default TTL: 5 minutes). The system is single-tenant: one JIRA board per deployment.
+The system reads data from one JIRA Scrum board, configured at startup via environment variables. It does not write back to JIRA. Live Jira data is held in a short-lived in-memory cache (default TTL: 5 minutes), while timestamped sprint snapshots are persisted in embedded H2 for historical trend analysis. The system is single-tenant: one JIRA board per deployment.
 
 ---
 
@@ -110,7 +110,7 @@ Risk level: `HIGH` ≥ 0.65, `MEDIUM` ≥ 0.40, `LOW` > 0.25.
 The system shall cache sprint lists and sprint details in memory using Caffeine. The default TTL is 5 minutes (configurable via `JIRA_CACHE_TTL`). `POST /api/v1/sprints/refresh` shall invalidate all caches and return HTTP 204.
 
 ### FR-12 — React dashboard
-The application shall serve a React + TypeScript single-page application at `/` that shows:
+The application shall serve a React + TypeScript single-page application at `/`, `/analysis`, `/insights`, and `/trends` that shows:
 - **Dashboard page**: active sprint health badge, four metric cards (total/completed/in-progress/blocked), completion percentage bar, and AI recommendations.
 - **Sprint Analysis page**: sprint selector, metric cards, story-point bar chart, workload table, and paginated issue table.
 - **AI Insights page**: completion probability, trend badge, days remaining, insights, risk table, and assignment recommendations.
@@ -121,7 +121,7 @@ The application shall expose two CLI commands when started with `-Dcli.enabled=t
 - `analyze-sprint <sprintId>`: prints full metrics and health for the specified sprint.
 
 ### FR-14 — Error handling
-All API errors shall return a JSON body `{"status": <httpCode>, "message": "<description>"}`. HTTP 404 for unknown sprints, HTTP 400 for blank sprint IDs, HTTP 500 for unexpected errors.
+All API errors shall return a JSON body `{"status": <httpCode>, "message": "<description>"}`. HTTP 404 for unknown resources, HTTP 400 for invalid request parameters, HTTP 502 for Jira upstream failures, and HTTP 500 for unexpected errors.
 
 ### FR-15 — Actuator health
 `GET /actuator/health` shall return `{"status": "UP"}` when the application is running. This endpoint is used by the Kubernetes liveness and readiness probes and by the Jenkins smoke test stage.
@@ -159,7 +159,7 @@ Package structure shall follow a layered architecture: `api` (controllers + DTOs
 
 - The system uses Java 21 and Spring Boot 3.5. No older Java version is supported.
 - The JIRA integration targets JIRA Cloud (Atlassian REST API v2 and Agile REST API v1). JIRA Server / Data Center are not tested.
-- The system does not persist data to a database. Historical trend analysis across multiple runs is out of scope.
+- The system persists timestamped sprint snapshots in embedded H2. Historical trend analysis across multiple runs is in scope for captured snapshots; Jira remains the source of truth for current issue data.
 - The team is four members; each member owns one or two phases as documented in the work allocation table.
 
 ---

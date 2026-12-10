@@ -14,7 +14,7 @@ import java.util.List;
 public class JiraSprintMapper {
 
     private static final DateTimeFormatter JIRA_DT =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ");
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss[.SSS][.SS][.S]xx");
 
     private final JiraProperties props;
 
@@ -46,7 +46,8 @@ public class JiraSprintMapper {
         try {
             return LocalDateTime.parse(v.asText(), JIRA_DT);
         } catch (Exception e) {
-            return null;
+            try { return LocalDateTime.parse(v.asText(), DateTimeFormatter.ISO_LOCAL_DATE_TIME); }
+            catch (Exception ignored) { return null; }
         }
     }
 }

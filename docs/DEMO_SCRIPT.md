@@ -39,7 +39,8 @@ Run through this list at least 30 minutes before the viva. Every item must be gr
 
 **Key points to state:**
 - Single Spring Boot application, React frontend bundled inside the same JAR.
-- No external AI API key — all analysis is deterministic heuristics, explainable at the viva.
+- Deterministic heuristics are the source of truth; the UI exposes the calculation signals instead of hiding them behind a black box.
+- Sprintmate stores timestamped snapshots so the team can show delivery change over time, not just a Jira copy at one moment.
 - Deploys to Kubernetes; built and tested through Jenkins.
 
 ---
@@ -104,7 +105,18 @@ Run through this list at least 30 minutes before the viva. Every item must be gr
 
 ---
 
-### 5. CLI (1 minute)
+### 5. Delivery Trends Page (2 minutes)
+
+**Navigate to:** Delivery trends in the sidebar.
+
+1. Show the snapshot timeline and explain that snapshots are captured automatically when a sprint is loaded and can also be captured manually.
+2. Click **Capture snapshot** and show the latest completion, health, blocker, and forecast values.
+3. Explain that embedded H2 stores historical sprint state while Jira remains the source of truth for current work.
+4. Point out that the completion trajectory is evidence for a stand-up discussion and the final report.
+
+---
+
+### 6. CLI (1 minute)
 
 **In the terminal:**
 
@@ -127,7 +139,7 @@ Point to the numbers in the terminal output and confirm they match the dashboard
 
 ---
 
-### 6. DevOps (2 minutes)
+### 7. DevOps (2 minutes)
 
 **Switch to the Jenkins tab:**
 
@@ -157,8 +169,8 @@ Show the image tag matches the Jenkins build number, proving Jenkins deployed th
 | Question | Key answer |
 |----------|-----------|
 | Why is the probability clamped to 0.05–0.98? | A sprint is never guaranteed to fail or to succeed; the bounds keep the output honest and avoid division-by-zero edge cases. |
-| What happens if the JIRA API is unreachable? | `JiraAgileApiClient` throws `JiraApiException`; `ApiExceptionHandler` returns HTTP 500 with a JSON error body. The cache still serves the last successful response until TTL expires. |
-| Why use Caffeine cache instead of a database? | The demo uses a single Minikube node. A short TTL (5 min) is sufficient for the classroom demo while avoiding JIRA rate limits. No persistent state is needed because JIRA is the system of record. |
+| What happens if the JIRA API is unreachable? | `JiraAgileApiClient` throws `JiraApiException`; `ApiExceptionHandler` returns HTTP 502 with a JSON error body. The UI presents a recovery state, while captured H2 snapshots remain available for historical review. |
+| Why use both Caffeine and H2? | Caffeine keeps live Jira requests fast for the current session; H2 stores timestamped snapshots so Sprintmate can show historical delivery trends while Jira remains the system of record. |
 | Why not use an LLM for the AI analysis? | Deterministic heuristics are explainable, have no API cost, and work without internet during the viva. The `SprintAIAnalyzer` is the right place to add an optional LLM call in production. |
 | What is the story-points custom field? | `customfield_10016` is Atlassian's standard field for next-gen projects; the mapper also falls back to `customfield_10028` for classic projects. |
 | Why `imagePullPolicy: IfNotPresent`? | We use `minikube image load` to push the image directly into Minikube's Docker daemon; there is no registry, so pulling would fail. `IfNotPresent` uses the loaded image. |

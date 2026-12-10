@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <rect width="1440" height="900" fill="#f6f7f9"/>
+  <rect x="0" y="0" width="246" height="900" fill="#ffffff" stroke="#e1e5eb"/>
+  <rect x="246" y="0" width="1194" height="68" fill="#ffffff" stroke="#e1e5eb"/>
+  <g font-family="Inter, Arial, sans-serif" fill="#14243b">
+    <rect x="24" y="24" width="34" height="34" rx="10" fill="#1769e8"/>
+    <path d="M33 41h5l3-10 4 20 4-10h5" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="72" y="40" font-size="20" font-weight="700">Sprintmate</text>
+    <text x="72" y="55" font-size="8" letter-spacing="1.5" fill="#6d7b91">SPRINT ASSISTANT</text>
+    <rect x="15" y="91" width="216" height="64" rx="10" fill="#f7f9fc" stroke="#e1e5eb"/>
+    <rect x="25" y="104" width="36" height="36" rx="9" fill="#e6efff"/>
+    <text x="39" y="128" font-size="16" font-weight="700" fill="#1769e8">S</text>
+    <text x="73" y="119" font-size="13" font-weight="700">Sprint workspace</text>
+    <text x="73" y="137" font-size="11" fill="#718097">Jira team board</text>
+    <text x="25" y="194" font-size="10" font-weight="700" letter-spacing="1.2" fill="#8b97a8">WORKSPACE</text>
+    <rect x="15" y="208" width="216" height="47" rx="8" fill="#e8f1ff"/>
+    <rect x="29" y="222" width="18" height="18" rx="4" fill="none" stroke="#1769e8" stroke-width="2"/>
+    <path d="M38 222v18M29 231h18" stroke="#1769e8" stroke-width="2"/>
+    <text x="59" y="237" font-size="13" font-weight="700" fill="#0e5bcf">Overview</text>
+    <path d="M30 284h18M30 279v10M35 274v15M42 269v20" stroke="#75849b" stroke-width="2"/>
+    <text x="59" y="286" font-size="13" fill="#455671">Sprint analysis</text>
+    <path d="M31 333l6-6 5 5 8-12" fill="none" stroke="#75849b" stroke-width="2"/>
+    <text x="59" y="335" font-size="13" fill="#455671">Delivery trends</text>
+    <text x="59" y="384" font-size="13" fill="#455671">AI insights</text>
+    <rect x="196" y="374" width="29" height="16" rx="5" fill="#dceaff"/><text x="203" y="386" font-size="8" font-weight="700" fill="#1769e8">NEW</text>
+    <rect x="15" y="735" width="216" height="104" rx="10" fill="#f1f6ff" stroke="#d8e6fb"/>
+    <circle cx="39" cy="758" r="14" fill="#dceaff"/><path d="M34 758h10M39 753v10" stroke="#1769e8" stroke-width="2"/>
+    <text x="25" y="789" font-size="12" font-weight="700">Stay ahead of blockers</text>
+    <text x="25" y="808" font-size="10" fill="#677991">Review sprint signals before</text><text x="25" y="822" font-size="10" fill="#677991">the daily stand-up.</text>
+    <text x="277" y="40" font-size="12" fill="#8090a5">Workspace</text><path d="M347 35l5 5-5 5" fill="none" stroke="#b2bdca"/><text x="370" y="40" font-size="12" font-weight="700">Sprint overview</text>
+    <rect x="1269" y="16" width="74" height="36" rx="9" fill="#fff" stroke="#ccd5e0"/><circle cx="1288" cy="34" r="6" fill="none" stroke="#34455f" stroke-width="1.6"/><path d="M1288 25v4M1288 39v4M1279 34h4M1293 34h4" stroke="#34455f" stroke-width="1.2"/><text x="1300" y="38" font-size="11">Dark</text>
+    <circle cx="1364" cy="34" r="5" fill="#e4483f"/><text x="1376" y="38" font-size="11" fill="#7b4f4c">Connection issue</text>
+    <rect x="277" y="98" width="1118" height="91" rx="10" fill="#fff1ef" stroke="#f2c0ba"/>
+    <circle cx="301" cy="132" r="10" fill="none" stroke="#b53a32" stroke-width="1.8"/><path d="M301 126v7M301 137v1" stroke="#b53a32" stroke-width="2"/><text x="323" y="130" font-size="13" fill="#8f312b">Jira data could not be refreshed</text><text x="323" y="151" font-size="11" fill="#a55d58">Check the connection settings or try again after Jira is available.</text>
+    <rect x="1296" y="122" width="77" height="34" rx="7" fill="#fff" stroke="#df8f87"/><text x="1313" y="143" font-size="11" font-weight="700" fill="#a33730">Try again</text>
+    <text x="277" y="245" font-size="28" font-weight="700">Sprint overview</text><text x="277" y="270" font-size="13" fill="#718097">A clear view of progress, health, and what to do next.</text>
+    <rect x="277" y="305" width="263" height="115" rx="10" fill="#fff" stroke="#e1e5eb"/><text x="300" y="335" font-size="11" font-weight="700" fill="#718097">SPRINT HEALTH</text><text x="300" y="375" font-size="27" font-weight="700" fill="#b53a32">At risk</text><text x="300" y="399" font-size="11" fill="#718097">Needs attention before close</text>
+    <rect x="558" y="305" width="263" height="115" rx="10" fill="#fff" stroke="#e1e5eb"/><text x="581" y="335" font-size="11" font-weight="700" fill="#718097">COMPLETION</text><text x="581" y="375" font-size="27" font-weight="700">62%</text><rect x="581" y="394" width="205" height="7" rx="4" fill="#e7ebf0"/><rect x="581" y="394" width="127" height="7" rx="4" fill="#1769e8"/>
+    <rect x="839" y="305" width="263" height="115" rx="10" fill="#fff" stroke="#e1e5eb"/><text x="862" y="335" font-size="11" font-weight="700" fill="#718097">OPEN BLOCKERS</text><text x="862" y="375" font-size="27" font-weight="700" fill="#b53a32">3</text><text x="862" y="399" font-size="11" fill="#718097">2 need an owner</text>
+    <rect x="1120" y="305" width="275" height="115" rx="10" fill="#fff" stroke="#e1e5eb"/><text x="1143" y="335" font-size="11" font-weight="700" fill="#718097">FORECAST</text><text x="1143" y="375" font-size="27" font-weight="700" fill="#b47517">68%</text><text x="1143" y="399" font-size="11" fill="#718097">probability of finishing</text>
+    <rect x="277" y="450" width="825" height="300" rx="10" fill="#fff" stroke="#e1e5eb"/><text x="302" y="486" font-size="16" font-weight="700">Work completed</text><text x="302" y="507" font-size="11" fill="#718097">Issue count by status across the current sprint</text>
+    <line x1="325" y1="700" x2="1055" y2="700" stroke="#dfe5ec"/><line x1="325" y1="650" x2="1055" y2="650" stroke="#edf0f4"/><line x1="325" y1="600" x2="1055" y2="600" stroke="#edf0f4"/><line x1="325" y1="550" x2="1055" y2="550" stroke="#edf0f4"/>
+    <polyline points="345,686 470,665 595,640 720,610 845,575 970,530 1045,505" fill="none" stroke="#1769e8" stroke-width="4"/><polyline points="345,686 470,675 595,660 720,645 845,630 970,615 1045,603" fill="none" stroke="#bfc9d7" stroke-width="2" stroke-dasharray="6 7"/>
+    <g fill="#1769e8"><circle cx="345" cy="686" r="5"/><circle cx="470" cy="665" r="5"/><circle cx="595" cy="640" r="5"/><circle cx="720" cy="610" r="5"/><circle cx="845" cy="575" r="5"/><circle cx="970" cy="530" r="5"/></g>
+    <text x="345" y="725" font-size="10" fill="#718097">Mon</text><text x="585" y="725" font-size="10" fill="#718097">Wed</text><text x="830" y="725" font-size="10" fill="#718097">Fri</text><text x="1018" y="725" font-size="10" fill="#718097">Today</text>
+    <rect x="1120" y="450" width="275" height="300" rx="10" fill="#fff" stroke="#e1e5eb"/><text x="1145" y="486" font-size="16" font-weight="700">Next actions</text><text x="1145" y="507" font-size="11" fill="#718097">Signals worth discussing today</text>
+    <circle cx="1153" cy="548" r="5" fill="#b53a32"/><text x="1170" y="552" font-size="12" font-weight="700">Resolve blocked work</text><text x="1170" y="570" font-size="10" fill="#718097">3 issues are holding the sprint back</text>
+    <circle cx="1153" cy="617" r="5" fill="#b47517"/><text x="1170" y="621" font-size="12" font-weight="700">Assign unowned issues</text><text x="1170" y="639" font-size="10" fill="#718097">2 items have no current owner</text>
+    <circle cx="1153" cy="686" r="5" fill="#1769e8"/><text x="1170" y="690" font-size="12" font-weight="700">Review forecast</text><text x="1170" y="708" font-size="10" fill="#718097">Current pace is below the target line</text>
+    <line x1="277" y1="810" x2="1395" y2="810" stroke="#e1e5eb"/><text x="277" y="840" font-size="11" fill="#718097">Sprintmate · Jira sprint health, at a glance.</text><text x="1242" y="840" font-size="11" fill="#718097">Last sync: waiting for Jira</text>
+  </g>
+</svg>

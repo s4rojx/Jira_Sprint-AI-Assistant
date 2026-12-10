@@ -28,6 +28,11 @@ Spring Boot Application
 JIRA Cloud REST API
 ```
 
+The application also stores timestamped sprint snapshots in an embedded H2 database. Snapshots are
+created automatically when a sprint is first loaded during a five-minute window and can also be
+captured explicitly through the snapshot endpoint. The database is used for historical trend
+analysis only; Jira remains the system of record for current issue data.
+
 **Request path (dashboard loads active sprint):**
 1. Browser requests `GET /api/v1/sprints/active`.
 2. `SprintApiController` calls `JiraDataService.getActiveSprint()`.

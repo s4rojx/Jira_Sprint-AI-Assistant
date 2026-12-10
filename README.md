@@ -34,7 +34,8 @@ cp .env.example .env
 mvn clean package
 
 # 4. Run the application
-java --env-file .env -jar target/sprint-assistant-*.jar
+# Set the variables in your shell first; Java does not support Docker's --env-file flag.
+java -jar target/sprint-assistant-*.jar
 # Or with explicit env vars:
 # JIRA_BASE_URL=https://your-domain.atlassian.net JIRA_USERNAME=... JIRA_API_TOKEN=... \
 #   java -jar target/sprint-assistant-*.jar
@@ -93,8 +94,13 @@ All endpoints are under the base path `/api/v1/sprints`.
 | `GET` | `/api/v1/sprints/{id}/risks` | Per-issue risk items sorted by score descending |
 | `GET` | `/api/v1/sprints/{id}/recommendations` | Assignment recommendations for unassigned issues |
 | `POST` | `/api/v1/sprints/refresh` | Clear in-memory cache; force next request to re-fetch from JIRA |
+| `GET` | `/api/v1/sprints/{id}/snapshots` | Historical sprint snapshots for trend analysis |
+| `POST` | `/api/v1/sprints/{id}/snapshots` | Capture a current sprint snapshot |
 
 Actuator endpoints: `GET /actuator/health`, `GET /actuator/info`, `GET /actuator/metrics`.
+
+Snapshots are stored in an embedded H2 database by default at `./data/sprintmate`. Set
+`SNAPSHOT_DB_URL`, `SNAPSHOT_DB_USERNAME`, and `SNAPSHOT_DB_PASSWORD` to use another JDBC database.
 
 ---
 
@@ -182,7 +188,7 @@ kubectl get pods -n sprint-assistant
 open http://$(minikube ip):30080
 ```
 
-The script builds the JAR, builds the Docker image, loads it into Minikube's registry, applies all four manifests (`namespace`, `secret`, `deployment`, `service`), and waits for the rollout to complete.
+The script builds the JAR, builds the Docker image, loads it into Minikube's registry, applies the namespace, secret, snapshot PVC, deployment, and service manifests, and waits for the rollout to complete.
 
 ---
 
