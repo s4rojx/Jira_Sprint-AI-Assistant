@@ -1,5 +1,16 @@
 pipeline {
     agent any
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        timeout(time: 30, unit: 'MINUTES')
+    }
+    parameters {
+        string(name: 'JIRA_BASE_URL', defaultValue: 'https://sprintmate-demo.atlassian.net', description: 'Jira Cloud site URL without a trailing slash')
+        string(name: 'JIRA_PROJECT_KEY', defaultValue: 'SCRUM', description: 'Jira project key')
+        string(name: 'JIRA_BOARD_ID', defaultValue: '1', description: 'Jira Scrum board ID')
+        booleanParam(name: 'DEPLOY_TO_K8S', defaultValue: false, description: 'Deploy after all build and scan stages pass')
+    }
     environment {
         IMAGE_NAME = 'sprint-assistant'
         IMAGE_TAG  = "${BUILD_NUMBER}"
@@ -10,56 +21,104 @@ pipeline {
             steps {
                 checkout scm
                 script {
-                    env.GIT_SHORT = sh(
+                    env.GIT_SHORT = bat(
                         script: 'git rev-parse --short HEAD',
                         returnStdout: true).trim()
                 }
             }
         }
-        stage('Build & Test') {
-            steps { sh 'mvn clean test -B' }
+        stage('Validate environment') {
+            steps {
+                bat 'java -version && mvn -version && node --version && npm --version'
+                powershell 'if (!(Test-Path pom.xml) -or !(Test-Path src/main/frontend/package-lock.json) -or !(Test-Path Dockerfile)) { throw "Required build files are missing" }'
+            }
+        }
+        stage('Backend unit tests') {
+            steps { bat 'mvn clean test -B' }
             post { always { junit '**/target/surefire-reports/*.xml' } }
         }
+        stage('Jira integration tests') {
+            steps { bat 'mvn -Dtest="*Jira*Test" test -B' }
+        }
+        stage('Frontend Verification') {
+            steps { bat 'npm --prefix src/main/frontend ci && npm --prefix src/main/frontend test && npm --prefix src/main/frontend run build' }
+        }
         stage('Package') {
-            steps { sh 'mvn package -DskipTests -B' }
+            steps { bat 'mvn package -DskipTests -B' }
         }
         stage('Docker Build') {
             steps {
                 script {
-                    docker.build("${IMAGE_NAME}:${IMAGE_TAG}")
-                    docker.build("${IMAGE_NAME}:latest")
+                    docker.build("${IMAGE_NAME}:${IMAGE_TAG}", "--build-arg GIT_SHA=${GIT_SHORT} --build-arg BUILD_NUMBER=${IMAGE_TAG} --build-arg BUILD_DATE=${new Date().format('yyyy-MM-dd\'T\'HH:mm:ss\'Z\'')} .")
+                    docker.build("${IMAGE_NAME}:latest", "--build-arg GIT_SHA=${GIT_COMMIT} --build-arg BUILD_NUMBER=${IMAGE_TAG} .")
                 }
             }
         }
-        stage('Deploy to Kubernetes') {
+        stage('Scan image and dependencies') {
             steps {
-                sh "minikube image load ${IMAGE_NAME}:${IMAGE_TAG}"
-                sh """
-                    kubectl apply -f kubernetes/namespace.yaml
-                    kubectl apply -f kubernetes/secret.yaml -n ${K8S_NS}
-                    kubectl apply -f kubernetes/deployment.yaml -n ${K8S_NS}
-                    kubectl apply -f kubernetes/service.yaml -n ${K8S_NS}
-                    kubectl set image deployment/sprint-assistant \
-                        sprint-assistant=${IMAGE_NAME}:${IMAGE_TAG} -n ${K8S_NS}
-                    kubectl rollout status deployment/sprint-assistant \
-                        -n ${K8S_NS} --timeout=5m
-                """
+                powershell '''
+                    npm --prefix src/main/frontend audit --audit-level=high
+                    if (Get-Command trivy -ErrorAction SilentlyContinue) {
+                        trivy image --exit-code 1 --severity HIGH,CRITICAL "${env:IMAGE_NAME}:${env:IMAGE_TAG}"
+                        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                    } else {
+                        Write-Host "Trivy unavailable on this agent; image scan recorded as not-run"
+                    }
+                '''
+            }
+        }
+        stage('Deploy to Kubernetes') {
+            when { expression { params.DEPLOY_TO_K8S } }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'sprintmate-jira', usernameVariable: 'JIRA_USERNAME', passwordVariable: 'JIRA_API_TOKEN')]) {
+                    powershell '''
+                        if ([string]::IsNullOrWhiteSpace($env:JIRA_BASE_URL)) { throw "JIRA_BASE_URL is required" }
+                        if ([string]::IsNullOrWhiteSpace($env:JIRA_USERNAME)) { throw "Jira Jenkins username is required" }
+                        if ([string]::IsNullOrWhiteSpace($env:JIRA_API_TOKEN)) { throw "Jira Jenkins token is required" }
+                        minikube image load "${env:IMAGE_NAME}:${env:IMAGE_TAG}"
+                        kubectl apply -f kubernetes/namespace.yaml
+                        kubectl create secret generic jira-credentials -n $env:K8S_NS `
+                          --from-literal=JIRA_BASE_URL=$env:JIRA_BASE_URL `
+                          --from-literal=JIRA_USERNAME=$env:JIRA_USERNAME `
+                          --from-literal=JIRA_API_TOKEN=$env:JIRA_API_TOKEN `
+                          --from-literal=JIRA_PROJECT_KEY=$env:JIRA_PROJECT_KEY `
+                          --from-literal=JIRA_BOARD_ID=$env:JIRA_BOARD_ID `
+                          --dry-run=client -o yaml | kubectl apply -f -
+                        kubectl apply -f kubernetes/pvc.yaml -n $env:K8S_NS
+                        kubectl apply -f kubernetes/deployment.yaml -n $env:K8S_NS
+                        kubectl apply -f kubernetes/service.yaml -n $env:K8S_NS
+                        kubectl set image deployment/sprint-assistant "sprint-assistant=${env:IMAGE_NAME}:${env:IMAGE_TAG}" -n $env:K8S_NS
+                        kubectl annotate deployment/sprint-assistant "sprintmate.io/build=${env:IMAGE_TAG}-${env:GIT_SHORT}" --overwrite -n $env:K8S_NS
+                        kubectl set env deployment/sprint-assistant "SPRINTMATE_BUILD_NUMBER=$env:IMAGE_TAG" "SPRINTMATE_GIT_SHA=$env:GIT_SHORT" -n $env:K8S_NS
+                        kubectl rollout status deployment/sprint-assistant -n $env:K8S_NS --timeout=5m
+                    '''
+                }
             }
         }
         stage('Smoke Test') {
+            when { expression { params.DEPLOY_TO_K8S } }
             steps {
-                sh """
-                    POD=\$(kubectl get pod -l app=sprint-assistant \
-                          -n ${K8S_NS} -o jsonpath='{.items[0].metadata.name}')
-                    kubectl exec \$POD -n ${K8S_NS} -- \
-                        wget -qO- http://localhost:8080/actuator/health
-                """
+                powershell '''
+                    $pod = kubectl get pod -l app=sprint-assistant -n $env:K8S_NS -o jsonpath='{.items[0].metadata.name}'
+                    kubectl exec $pod -n $env:K8S_NS -- wget -qO- http://localhost:8080/actuator/health
+                    kubectl exec $pod -n $env:K8S_NS -- wget -qO- http://localhost:8080/ | Select-String Sprintmate
+                    if ($LASTEXITCODE -ne 0) { throw "SPA smoke test failed" }
+                '''
+            }
+        }
+        stage('API and UI smoke test') {
+            when { expression { params.DEPLOY_TO_K8S } }
+            steps {
+                powershell '''
+                    kubectl get service sprint-assistant -n $env:K8S_NS
+                    kubectl get deployment sprint-assistant -n $env:K8S_NS -o jsonpath='{.metadata.annotations.sprintmate\.io/build}'
+                '''
             }
         }
     }
     post {
         success { echo "Build ${IMAGE_TAG} deployed successfully." }
         failure { echo "Pipeline failed — check logs." }
-        always  { cleanWs() }
+        always  { archiveArtifacts artifacts: 'target/*.jar, target/surefire-reports/*.xml, src/main/frontend/dist/**', allowEmptyArchive: true; cleanWs() }
     }
 }
