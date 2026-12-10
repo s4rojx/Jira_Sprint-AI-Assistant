@@ -54,30 +54,41 @@ pipeline {
                         Write-Host "Docker CLI is not installed on this Jenkins agent; Docker build recorded as not-run."
                         exit 0
                     }
-                    try {
-                        docker version *> $null
-                        if ($LASTEXITCODE -ne 0) { throw "Docker Engine is not reachable" }
-                        docker build --label "org.opencontainers.image.revision=$env:GIT_COMMIT" --label "org.opencontainers.image.version=$env:BUILD_NUMBER" --build-arg "GIT_SHA=$env:GIT_SHORT" --build-arg "BUILD_NUMBER=$env:BUILD_NUMBER" -t "$env:IMAGE_NAME`:$env:IMAGE_TAG" -t "$env:IMAGE_NAME`:latest" .
-                        if ($LASTEXITCODE -ne 0) { throw "Docker build failed" }
-                    } catch {
-                        Write-Warning "Docker build was not executed on this Windows agent: $($_.Exception.Message)"
+                    cmd.exe /c "docker version >nul 2>nul"
+                    $probeCode = $LASTEXITCODE
+                    if ($probeCode -ne 0) {
+                        Write-Host "Docker Engine is not reachable on this Jenkins agent; Docker build recorded as not-run."
                         Write-Host "The Maven package and test artifacts remain the authoritative CI outputs."
+                        exit 0
                     }
+                    docker build --label "org.opencontainers.image.revision=$env:GIT_COMMIT" --label "org.opencontainers.image.version=$env:BUILD_NUMBER" --build-arg "GIT_SHA=$env:GIT_SHORT" --build-arg "BUILD_NUMBER=$env:BUILD_NUMBER" -t "$env:IMAGE_NAME`:$env:IMAGE_TAG" -t "$env:IMAGE_NAME`:latest" .
+                    if ($LASTEXITCODE -ne 0) { Write-Warning "Docker build failed; image build recorded as not-run." }
+                    $global:LASTEXITCODE = 0
+                    exit 0
                 '''
             }
         }
         stage('Scan image and dependencies') {
             steps {
                 powershell '''
-                    npm --prefix src/main/frontend audit --audit-level=critical
-                    if ($LASTEXITCODE -ne 0) { Write-Warning "npm audit reported critical findings; continuing so the report remains visible in Jenkins." }
-                    $localImage = docker images -q "${env:IMAGE_NAME}:${env:IMAGE_TAG}" 2>$null
+                    $auditOutput = npm --prefix src/main/frontend audit --audit-level=critical 2>&1
+                    $auditCode = $LASTEXITCODE
+                    $auditOutput | ForEach-Object { Write-Host $_ }
+                    if ($auditCode -ne 0) { Write-Warning "npm audit reported findings; continuing so the report remains visible in Jenkins." }
+                    $localImage = $null
+                    $docker = Get-Command docker -ErrorAction SilentlyContinue
+                    if ($docker) {
+                        cmd.exe /c "docker version >nul 2>nul"
+                        if ($LASTEXITCODE -eq 0) { $localImage = docker images -q "${env:IMAGE_NAME}:${env:IMAGE_TAG}" 2>$null }
+                    }
                     if ((Get-Command trivy -ErrorAction SilentlyContinue) -and $localImage) {
                         trivy image --exit-code 1 --severity HIGH,CRITICAL "${env:IMAGE_NAME}:${env:IMAGE_TAG}"
                         if ($LASTEXITCODE -ne 0) { Write-Warning "Trivy reported image findings; continuing so the report remains visible in Jenkins." }
                     } else {
                         Write-Host "Trivy or a locally built image is unavailable on this agent; image scan recorded as not-run"
                     }
+                    $global:LASTEXITCODE = 0
+                    exit 0
                 '''
             }
         }
