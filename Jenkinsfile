@@ -111,7 +111,8 @@ pipeline {
             steps {
                 powershell '''
                     kubectl get service sprint-assistant -n $env:K8S_NS
-                    kubectl get deployment sprint-assistant -n $env:K8S_NS -o jsonpath='{.metadata.annotations.sprintmate\.io/build}'
+                    $jsonPath = '{.metadata.annotations.sprintmate' + [char]92 + '.io/build}'
+                    kubectl get deployment sprint-assistant -n $env:K8S_NS -o "jsonpath=$jsonPath"
                 '''
             }
         }
