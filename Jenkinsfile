@@ -55,7 +55,7 @@ pipeline {
                         exit 0
                     }
                     try {
-                        docker version
+                        docker version *> $null
                         if ($LASTEXITCODE -ne 0) { throw "Docker Engine is not reachable" }
                         docker build --label "org.opencontainers.image.revision=$env:GIT_COMMIT" --label "org.opencontainers.image.version=$env:BUILD_NUMBER" --build-arg "GIT_SHA=$env:GIT_SHORT" --build-arg "BUILD_NUMBER=$env:BUILD_NUMBER" -t "$env:IMAGE_NAME`:$env:IMAGE_TAG" -t "$env:IMAGE_NAME`:latest" .
                         if ($LASTEXITCODE -ne 0) { throw "Docker build failed" }
@@ -71,7 +71,8 @@ pipeline {
                 powershell '''
                     npm --prefix src/main/frontend audit --audit-level=critical
                     if ($LASTEXITCODE -ne 0) { Write-Warning "npm audit reported critical findings; continuing so the report remains visible in Jenkins." }
-                    if ((Get-Command trivy -ErrorAction SilentlyContinue) -and (docker images -q "${env:IMAGE_NAME}:${env:IMAGE_TAG}")) {
+                    $localImage = docker images -q "${env:IMAGE_NAME}:${env:IMAGE_TAG}" 2>$null
+                    if ((Get-Command trivy -ErrorAction SilentlyContinue) -and $localImage) {
                         trivy image --exit-code 1 --severity HIGH,CRITICAL "${env:IMAGE_NAME}:${env:IMAGE_TAG}"
                         if ($LASTEXITCODE -ne 0) { Write-Warning "Trivy reported image findings; continuing so the report remains visible in Jenkins." }
                     } else {
